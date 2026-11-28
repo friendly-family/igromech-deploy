@@ -1,6 +1,6 @@
 # Manual deploy of igromech's new stack (side-by-side environment, decision 0042 in the private
 # repo). Lives in a public repo only to use free GitHub-hosted minutes: it holds no source. It
-# checks out the private repo read-only with a deploy key, builds, and deploys. Logs are public:
+# checks out the private repo read-only with a fine-grained token, builds, and deploys. Logs are public:
 # print nothing sensitive.
 name: deploy
 
@@ -40,7 +40,7 @@ jobs:
         with:
           repository: friendly-family/igromech
           ref: ${{ inputs.ref }}
-          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          token: ${{ secrets.SOURCE_TOKEN }}
           persist-credentials: false
 
       - name: Resolve the API URL
