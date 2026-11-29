@@ -25,6 +25,7 @@ permissions:
 
 env:
   LAMBDA_FUNCTION: igromech-v2-api
+  WORKER_FUNCTION: igromech-v2-worker
   PAGES_PROJECT: igromech-v2
   AWS_DEFAULT_REGION: eu-central-1
   AWS_ACCESS_KEY_ID: ${{ secrets.V2_AWS_ACCESS_KEY_ID }}
@@ -63,12 +64,15 @@ jobs:
         if: inputs.target != 'web'
         run: bash scripts/build-lambda-arm64.sh
 
-      - name: Deploy the API
+      - name: Deploy the API and the worker
         if: inputs.target != 'web'
         run: |
-          aws lambda update-function-code --function-name "$LAMBDA_FUNCTION" \
-            --zip-file fileb://target/lambda/igromech-lambda-arm64.zip >/dev/null
-          aws lambda wait function-updated --function-name "$LAMBDA_FUNCTION"
+          # One zip, two functions (api and worker mode); never leave the worker on old code.
+          for fn in "$LAMBDA_FUNCTION" "$WORKER_FUNCTION"; do
+            aws lambda update-function-code --function-name "$fn" \
+              --zip-file fileb://target/lambda/igromech-lambda-arm64.zip >/dev/null
+            aws lambda wait function-updated --function-name "$fn"
+          done
           code=$(curl -s -o /dev/null -w '%{http_code}' "$API_URL/health")
           [ "$code" = 200 ] || { echo "health returned $code"; exit 1; }
 
